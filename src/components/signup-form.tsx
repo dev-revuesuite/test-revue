@@ -1,6 +1,7 @@
 "use client"
 
 import { authRedirectUrl, withBasePath, publicPath } from "@/lib/base-path"
+import { isGuestTryNextPath, sanitizeAuthNextPath } from "@/lib/auth-next-path"
 
 import { useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -91,9 +92,12 @@ export function SignupForm({
 
     // "Confirm email" is on: the account exists, but the user must enter the
     // 6-digit code we emailed before they get a session.
+    const nextPath = sanitizeAuthNextPath(searchParams.get("next"), "/onboarding")
+
     if (!data.session) {
       const params = new URLSearchParams({ email: data.user?.email || email })
       if (inviteToken) params.set("token", inviteToken)
+      if (searchParams.get("next")) params.set("next", searchParams.get("next")!)
       router.push(`/verify-email?${params.toString()}`)
       return
     }
@@ -102,7 +106,7 @@ export function SignupForm({
       await completeSignup(supabase, { user: data.user, fullName: name, inviteToken })
     }
 
-    router.push("/onboarding")
+    router.push(isGuestTryNextPath(nextPath) ? nextPath : "/onboarding")
     router.refresh()
   }
 
@@ -111,11 +115,15 @@ export function SignupForm({
     setLoading(true)
 
     const supabase = createClient()
+    const next = searchParams.get("next")
+    const callbackPath = next
+      ? `/auth/callback?next=${encodeURIComponent(sanitizeAuthNextPath(next, "/studio"))}`
+      : "/auth/callback"
 
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: authRedirectUrl("/auth/callback", window.location.origin),
+        redirectTo: authRedirectUrl(callbackPath, window.location.origin),
       },
     })
 

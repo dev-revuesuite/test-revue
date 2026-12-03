@@ -23,6 +23,10 @@ interface ZoomControlsProps {
   onZoomChange?: (zoom: number) => void;
   onToggleFullscreen?: () => void;
   isFullscreen?: boolean;
+  /** Replaces the default horizontal offset (app side panel). Default unchanged. */
+  positionClassName?: string;
+  /** Hide the fullscreen and app-shortcuts buttons (public Quick QC). */
+  compact?: boolean;
 }
 
 export function ZoomControls({
@@ -32,6 +36,8 @@ export function ZoomControls({
   onZoomChange,
   onToggleFullscreen,
   isFullscreen = false,
+  positionClassName,
+  compact = false,
 }: ZoomControlsProps) {
   const [showShortcuts, setShowShortcuts] = useState(false);
   const zoomPresets = [25, 50, 75, 100, 125, 150, 200];
@@ -47,9 +53,10 @@ export function ZoomControls({
   return (
     <TooltipProvider>
       <div className={`absolute bottom-4 flex items-center gap-2 ${
-        isFullscreen
+        positionClassName ??
+        (isFullscreen
           ? "right-4"
-          : "right-[324px] lg:right-[364px] xl:right-[404px]"
+          : "right-[324px] lg:right-[364px] xl:right-[404px]")
       }`}>
         {/* Zoom Controls Container */}
         <div className="flex items-center bg-white dark:bg-[#2a2a2a] rounded-lg shadow-sm border border-gray-200 dark:border-[#444]">
@@ -61,6 +68,7 @@ export function ZoomControls({
                 size="icon"
                 className="h-9 w-9 text-gray-600 dark:text-gray-400 rounded-l-lg hover:bg-gray-100 dark:hover:bg-[#333]"
                 onClick={handleResetZoom}
+                aria-label="Reset zoom to 100%"
               >
                 <Focus className="w-5 h-5" />
               </Button>
@@ -82,6 +90,7 @@ export function ZoomControls({
                 className="h-9 w-9 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-[#333]"
                 onClick={onZoomOut}
                 disabled={zoom <= 10}
+                aria-label="Zoom out"
               >
                 <Minus className="w-5 h-5" />
               </Button>
@@ -123,6 +132,7 @@ export function ZoomControls({
                 className="h-9 w-9 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-[#333]"
                 onClick={onZoomIn}
                 disabled={zoom >= 200}
+                aria-label="Zoom in"
               >
                 <Plus className="w-5 h-5" />
               </Button>
@@ -132,6 +142,8 @@ export function ZoomControls({
             </TooltipContent>
           </Tooltip>
 
+          {!compact && (
+          <>
           {/* Divider */}
           <div className="w-px h-6 bg-gray-200 dark:bg-[#444]" />
 
@@ -272,6 +284,8 @@ export function ZoomControls({
               </div>
             )}
           </div>
+          </>
+          )}
         </div>
       </div>
     </TooltipProvider>

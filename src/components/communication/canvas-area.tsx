@@ -105,6 +105,14 @@ interface CanvasAreaProps {
   /** Fired when the primary image or PDF page has painted. */
   onMediaDisplayed?: () => void;
   onMediaError?: (error: Error) => void;
+  /**
+   * Optional layout overrides for screens without the app's side panels
+   * (public Quick QC). Defaults keep the in-app review layout unchanged.
+   */
+  framePaddingClassName?: string;
+  mediaClassName?: string;
+  /** Emphasise one AI box (e.g. the issue selected in a list). */
+  highlightedAiSuggestionId?: string | null;
 }
 
 // Helper: build SVG path "d" attribute from pointer points using quadratic smoothing
@@ -189,6 +197,9 @@ export function CanvasArea({
   overlaysPeekHidden = false,
   onMediaDisplayed,
   onMediaError,
+  framePaddingClassName,
+  mediaClassName,
+  highlightedAiSuggestionId = null,
 }: CanvasAreaProps) {
   const canvasRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLDivElement>(null);
@@ -784,7 +795,9 @@ export function CanvasArea({
       <div
         className={cn(
           "absolute inset-0 flex items-center justify-center pointer-events-none",
-          isFullscreen ? "p-4" : "pl-[60px] pr-[324px] lg:pr-[364px] xl:pr-[404px]",
+          isFullscreen
+            ? "p-4"
+            : framePaddingClassName ?? "pl-[60px] pr-[324px] lg:pr-[364px] xl:pr-[404px]",
           compareMode && "hidden"
         )}
         style={{ transform: `translate(${panOffset.x}px, ${panOffset.y}px)` }}
@@ -817,7 +830,7 @@ export function CanvasArea({
               page={currentPage}
               displayWidth={500}
               alt="Creative Preview"
-              className="w-[350px] lg:w-[420px] xl:w-[500px]"
+              className={mediaClassName ?? "w-[350px] lg:w-[420px] xl:w-[500px]"}
               onPdfReady={onPdfDocumentReady}
               onLayoutChange={onMediaDisplayed}
               onMediaError={onMediaError}
@@ -920,6 +933,8 @@ export function CanvasArea({
                           "relative h-full w-full border rounded-[2px]",
                           severityStyles.border,
                           severityStyles.fill,
+                          highlightedAiSuggestionId === suggestion.id &&
+                            "border-2 ring-2 ring-[#283ae5] ring-offset-1 motion-safe:animate-pulse",
                           !bboxPercent && "w-16 h-12"
                         )}
                       >

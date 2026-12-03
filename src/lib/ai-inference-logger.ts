@@ -8,14 +8,19 @@ import {
 
 export const AI_INFERENCE_LOGS_BUCKET = "ai-inference-logs"
 
-export type InferenceLogSource = "studio_analysis" | "quick_analysis"
+export type InferenceLogSource =
+  | "studio_analysis"
+  | "quick_analysis"
+  | "guest_qc"
 
 export interface InferenceLogContext {
   source: InferenceLogSource
-  userId: string
+  /** Null for anonymous guest QC. */
+  userId: string | null
   organizationId?: string | null
   iterationId?: string
   quickAnalysisId?: string
+  guestQuickAnalysisId?: string
   creativeId?: string
   pageNumber?: number
   imageWidth?: number
@@ -72,6 +77,7 @@ export async function startInferenceLog(
       organization_id: context.organizationId ?? null,
       iteration_id: context.iterationId ?? null,
       quick_analysis_id: context.quickAnalysisId ?? null,
+      guest_quick_analysis_id: context.guestQuickAnalysisId ?? null,
       creative_id: context.creativeId ?? null,
       page_number: context.pageNumber ?? null,
       image_storage_path: storagePath,

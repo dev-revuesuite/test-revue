@@ -5,6 +5,7 @@ import Image from "next/image"
 import { useRouter, useSearchParams } from "next/navigation"
 
 import { publicPath, withBasePath } from "@/lib/base-path"
+import { isGuestTryNextPath, sanitizeAuthNextPath } from "@/lib/auth-next-path"
 import { completeSignup } from "@/lib/complete-signup"
 import { createClient } from "@/lib/supabase/client"
 import { CAPTCHA_FAILED_MESSAGE, isCaptchaFailure, useCaptcha } from "@/components/use-captcha"
@@ -66,8 +67,8 @@ export function VerifyEmailForm({
 
     await completeSignup(supabase, { user: data.user, inviteToken })
 
-    // Onboarding sends people who have already finished it on to the studio.
-    router.push("/onboarding")
+    const nextPath = sanitizeAuthNextPath(searchParams.get("next"), "/onboarding")
+    router.push(isGuestTryNextPath(nextPath) ? nextPath : "/onboarding")
     router.refresh()
   }
 

@@ -1,6 +1,6 @@
 "use client"
 
-import { publicPath } from "@/lib/base-path"
+import { apiPath, publicPath } from "@/lib/base-path"
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
@@ -139,6 +139,11 @@ export function OnboardingForm({
     // Link team and client invites for this (verified) email.
     await linkPendingInvites(supabase, { id: userId, email: userEmail })
 
+    // Move a saved public Quick QC try into the workspace, now that it exists.
+    // Best effort: a no-op for most people; the /try page retries later.
+    const adoptSavedQuickQcTries = () =>
+      fetch(apiPath("/api/guest-qc/adopt"), { method: "POST" }).catch(() => null)
+
     // Check if user is already linked to an org as a member
     const { data: existingMembership } = await supabase
       .from("organization_members")
@@ -162,6 +167,7 @@ export function OnboardingForm({
       if (existingMembership.role === "client") {
         router.push("/client-portal")
       } else {
+        await adoptSavedQuickQcTries()
         router.push("/studio")
       }
       router.refresh()
@@ -215,6 +221,10 @@ export function OnboardingForm({
 
     // Apply theme preference
     applyTheme(selectedTheme)
+
+    if (role !== "client") {
+      await adoptSavedQuickQcTries()
+    }
 
     if (role === "client") {
       router.push("/client-portal")

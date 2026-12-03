@@ -7,6 +7,7 @@ import { runStorageReservationCleanup } from "@/lib/storage-reservation-cleanup"
 import { runTrialReminders } from "@/lib/trial-reminder-service"
 import { alertBillingProblem } from "@/lib/billing/billing-alert"
 import { runDailyBilling } from "@/lib/billing/daily-billing"
+import { runGuestQcCleanup } from "@/lib/guest-qc-cleanup"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -82,15 +83,31 @@ export async function GET(request: Request) {
       runTrialReminders(admin, { dryRun })
     )
 
+    const guestQcCleanup = await runIsolated("Guest QC cleanup", () =>
+      runGuestQcCleanup({ dryRun })
+    )
+
     if (isDailyJobFailure(result)) {
       // The other jobs ran; still report the run as failed so it gets noticed.
       return Response.json(
-        { error: "Retention run failed", storageCleanup, trialReminders, billing },
+        {
+          error: "Retention run failed",
+          storageCleanup,
+          trialReminders,
+          billing,
+          guestQcCleanup,
+        },
         { status: 500 }
       )
     }
 
-    return Response.json({ ...result, storageCleanup, trialReminders, billing })
+    return Response.json({
+      ...result,
+      storageCleanup,
+      trialReminders,
+      billing,
+      guestQcCleanup,
+    })
   } catch (error) {
     console.error("[Iteration retention] Run failed", {
       error: error instanceof Error ? error.message : String(error),

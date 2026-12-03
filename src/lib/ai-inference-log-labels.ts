@@ -21,6 +21,8 @@ export function inferenceSourceLabel(source: string): string {
       return "Studio"
     case "quick_analysis":
       return "Quick analysis"
+    case "guest_qc":
+      return "Guest Quick QC"
     default:
       return source
   }

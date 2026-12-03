@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic"
 const ENVIRONMENTS = new Set(["production", "staging", "development", "all"])
 const ENDPOINTS = new Set(["gramcheck", "wordspace", "lineheight"])
 const STATUSES = new Set(["running", "success", "failed"])
-const SOURCES = new Set(["studio_analysis", "quick_analysis"])
+const SOURCES = new Set(["studio_analysis", "quick_analysis", "guest_qc"])
 
 export async function GET(request: Request) {
   try {

@@ -1,6 +1,7 @@
 "use client"
 
 import { authRedirectUrl, withBasePath } from "@/lib/base-path"
+import { isGuestTryNextPath, sanitizeAuthNextPath } from "@/lib/auth-next-path"
 import { applyThemePreference } from "@/lib/theme-preference"
 import { linkPendingInvites } from "@/lib/link-pending-invites"
 import { acceptInviteToken } from "@/lib/complete-signup"
@@ -35,6 +36,11 @@ export function LoginForm({
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const captcha = useCaptcha()
+
+  const nextFromQuery = () => {
+    if (typeof window === "undefined") return null
+    return new URLSearchParams(window.location.search).get("next")
+  }
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -81,6 +87,8 @@ export function LoginForm({
         await supabase.auth.resend({ type: "signup", email, options: { captchaToken: resendToken } })
         const params = new URLSearchParams({ email })
         if (inviteToken) params.set("token", inviteToken)
+        const next = nextFromQuery()
+        if (next) params.set("next", next)
         router.push(`/verify-email?${params.toString()}`)
         return
       }
@@ -115,6 +123,13 @@ export function LoginForm({
       linkPendingInvites(supabase, user),
     ])
 
+    const nextPath = sanitizeAuthNextPath(nextFromQuery(), "/studio")
+
+    if ((!profile || !profile.onboarded) && isGuestTryNextPath(nextPath)) {
+      router.push(nextPath)
+      return
+    }
+
     if (!profile || !profile.onboarded) {
       router.push("/onboarding")
       return
@@ -141,7 +156,7 @@ export function LoginForm({
       return
     }
 
-    router.push("/studio")
+    router.push(nextPath === "/studio" ? "/studio" : nextPath)
   }
 
   const handleGoogleLogin = async () => {
@@ -150,11 +165,15 @@ export function LoginForm({
 
     const { createClient } = await import("@/lib/supabase/client")
     const supabase = createClient()
+    const next = nextFromQuery()
+    const callbackPath = next
+      ? `/auth/callback?next=${encodeURIComponent(sanitizeAuthNextPath(next, "/studio"))}`
+      : "/auth/callback"
 
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: authRedirectUrl("/auth/callback", window.location.origin),
+        redirectTo: authRedirectUrl(callbackPath, window.location.origin),
       },
     })
 

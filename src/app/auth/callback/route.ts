@@ -1,7 +1,8 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { absoluteAppUrl, appRoute } from '@/lib/base-path'
+import { absoluteAppUrl } from '@/lib/base-path'
+import { isGuestTryNextPath, sanitizeAuthNextPath } from '@/lib/auth-next-path'
 import { linkPendingInvites } from '@/lib/link-pending-invites'
 
 export const dynamic = 'force-dynamic'
@@ -52,6 +53,13 @@ async function resolvePostSignInRedirect(
     .eq('id', user.id)
     .single()
 
+  const safeNext = sanitizeAuthNextPath(nextPath, '/studio')
+
+  // Guest Quick QC: return to /try/[id] before onboarding so claim + download work.
+  if ((!profile || !profile.onboarded) && isGuestTryNextPath(safeNext)) {
+    return absoluteAppUrl(origin, safeNext)
+  }
+
   if (!profile || !profile.onboarded) {
     return absoluteAppUrl(origin, '/onboarding')
   }
@@ -67,7 +75,7 @@ async function resolvePostSignInRedirect(
     return absoluteAppUrl(origin, '/client-portal')
   }
 
-  return absoluteAppUrl(origin, nextPath)
+  return absoluteAppUrl(origin, safeNext)
 }
 
 export async function GET(request: NextRequest) {
@@ -75,7 +83,7 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get('code')
   const tokenHash = searchParams.get('token_hash') ?? searchParams.get('token')
   const type = searchParams.get('type')
-  const nextPath = appRoute(searchParams.get('next') ?? '/studio')
+  const nextPath = sanitizeAuthNextPath(searchParams.get('next'), '/studio')
   const isPasswordRecovery = type === 'recovery' || nextPath === '/update-password'
 
   const recoverySuccessUrl = absoluteAppUrl(origin, '/update-password')
