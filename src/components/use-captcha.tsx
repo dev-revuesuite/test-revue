@@ -95,7 +95,7 @@ export function useCaptcha(): {
           },
           "expired-callback": () => tokens().clear(),
           "error-callback": () => {
-            tokens().clear()
+            tokens().fail()
             setUnavailable(true)
           },
         })
@@ -122,8 +122,8 @@ export function useCaptcha(): {
       <div ref={containerRef} />
       {unavailable ? (
         <p className="text-sm text-muted-foreground" role="status">
-          The security check couldn&apos;t load. Check your connection or turn off ad blockers for this page, then
-          refresh.
+          The security check didn&apos;t work in this browser. Check your connection, or turn off ad blockers and
+          privacy shields for this page, then refresh.
         </p>
       ) : null}
     </div>

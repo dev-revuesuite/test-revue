@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { CaptchaTimeoutError, CaptchaTokens } from "@/lib/captcha-tokens"
+import { CaptchaFailedError, CaptchaTimeoutError, CaptchaTokens } from "@/lib/captcha-tokens"
 
 describe("CaptchaTokens", () => {
   let resets: number
@@ -57,5 +57,19 @@ describe("CaptchaTokens", () => {
     tokens.issue("t2")
     await expect(first).resolves.toBe("t1")
     await expect(second).resolves.toBe("t2")
+  })
+
+  it("stops a waiting request at once when the check fails", async () => {
+    const waiting = tokens.take(60_000)
+    tokens.fail()
+    await expect(waiting).rejects.toBeInstanceOf(CaptchaFailedError)
+  })
+
+  it("runs the check again on the next request after a failure", async () => {
+    tokens.fail()
+    const next = tokens.take(1000)
+    expect(resets).toBe(1)
+    tokens.issue("t1")
+    await expect(next).resolves.toBe("t1")
   })
 })

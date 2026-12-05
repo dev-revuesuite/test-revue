@@ -35,10 +35,11 @@ type UploadPhase =
  */
 function phaseRange(phase: UploadPhase): [number, number] {
   switch (phase.kind) {
+    // Nothing is uploading yet (security check), so the bar barely moves.
     case "starting":
-      return [0.04, 0.22]
+      return [0.03, 0.06]
     case "uploading": {
-      const real = 0.22 + phase.progress * 0.6
+      const real = 0.06 + phase.progress * 0.76
       return [real, Math.max(real, 0.82)]
     }
     case "preparing":
@@ -75,7 +76,7 @@ function useSmoothProgress(phase: UploadPhase, attempt: number): number {
 
 const ERROR_COPY: Record<string, string> = {
   CAPTCHA_FAILED:
-    "The security check didn’t go through. Wait for the green tick below the box, then try again.",
+    "The security check didn’t go through. Wait for it to finish under the button, then try again.",
   RATE_LIMITED:
     "You’ve used today’s free checks from this network. Try again tomorrow, or create a free account to keep going.",
 }
@@ -227,7 +228,7 @@ export function GuestQcUpload({ signedIn = false }: { signedIn?: boolean }) {
               <legend className="sr-only">Choose a check</legend>
               <div aria-hidden className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
                 <span className="text-sm font-semibold text-zinc-950">1. Choose a check</span>
-                <span className="text-xs text-zinc-500">
+                <span className="text-sm text-zinc-600">
                   {GUEST_FREE_CHECKS} free checks per image. Run the second one on the next screen.
                 </span>
               </div>
@@ -270,7 +271,7 @@ export function GuestQcUpload({ signedIn = false }: { signedIn?: boolean }) {
                         </span>
                         <span
                           id={`pick-${type}-desc`}
-                          className="mt-0.5 hidden text-xs leading-snug text-zinc-500 sm:block"
+                          className="mt-0.5 block text-xs leading-snug text-zinc-600"
                         >
                           {description}
                         </span>
@@ -311,7 +312,8 @@ export function GuestQcUpload({ signedIn = false }: { signedIn?: boolean }) {
                   <Upload className="mr-2 h-5 w-5" aria-hidden />
                   Select image
                 </Button>
-                <p className="mt-3 text-sm text-zinc-500">
+                {/* Phones can't drag files, so the hint is for mouse users only. */}
+                <p className="mt-3 text-sm text-zinc-500 [@media(pointer:coarse)]:hidden">
                   {dragging ? "Drop it to start" : "or drop it here"}
                 </p>
               </>
@@ -334,13 +336,20 @@ export function GuestQcUpload({ signedIn = false }: { signedIn?: boolean }) {
                   />
                 </div>
                 <p className="mt-3 flex items-center justify-center gap-2 text-sm text-zinc-500">
-                  {phase.kind === "preparing" ? (
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                  {phase.kind !== "uploading" ? (
+                    <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
                   ) : null}
-                  {phase.kind === "preparing" ? "Almost ready" : "Uploading"} {shownPercent}%
+                  {phase.kind === "starting"
+                    ? "Running a quick security check…"
+                    : phase.kind === "preparing"
+                      ? `Almost ready ${shownPercent}%`
+                      : `Uploading ${shownPercent}%`}
                 </p>
               </div>
             )}
+            {/* Right under the button: if Cloudflare needs a tap or fails, it's in view.
+                Stays mounted through the upload so the widget isn't reloaded. */}
+            <div className="mt-4 w-full max-w-sm empty:hidden">{widget}</div>
             <input
               ref={inputRef}
               type="file"
@@ -381,8 +390,6 @@ export function GuestQcUpload({ signedIn = false }: { signedIn?: boolean }) {
             Deleted after 24 hours
           </li>
         </ul>
-
-        <div className="mt-5 flex justify-center">{widget}</div>
       </div>
     </GuestQcShell>
   )

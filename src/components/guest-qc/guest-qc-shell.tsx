@@ -36,10 +36,12 @@ export function GuestQcShell({
   children,
 }: GuestQcShellProps) {
   return (
+    // The app turns off page scrolling (body overflow: hidden in globals.css), so
+    // this page scrolls itself. Without it, phones can't reach anything below the fold.
     <div
       className={cn(
-        "flex min-h-svh flex-col bg-[#f5f5f5] text-zinc-900",
-        fill && "lg:h-svh lg:overflow-hidden"
+        "flex h-svh flex-col overflow-y-auto overscroll-contain bg-[#f5f5f5] text-zinc-900",
+        fill && "lg:overflow-hidden"
       )}
     >
       <header className="z-30 shrink-0 border-b border-zinc-200 bg-white">

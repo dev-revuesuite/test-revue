@@ -62,6 +62,14 @@ export async function POST(request: Request) {
         ip,
         meta: { reason: captcha.reason },
       })
+      // Our setup is wrong, not the visitor: say so, and don't blame their browser.
+      if (captcha.reason === "missing_secret" || captcha.reason === "invalid_secret") {
+        console.error(`[Guest QC] Turnstile not configured (${captcha.reason}): set TURNSTILE_SECRET_KEY`)
+        return NextResponse.json(
+          { error: "Free checks are unavailable right now. Please try again later.", code: "GUEST_QC_UNAVAILABLE" },
+          { status: 503 }
+        )
+      }
       return NextResponse.json(
         { error: "Security check failed. Please try again.", code: "CAPTCHA_FAILED" },
         { status: 403 }

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import Link from "next/link"
 import { Check, Download, Loader2, Lock } from "lucide-react"
 
@@ -91,6 +91,18 @@ export function GuestQcCheckStep({
   const clean = hasRun && suggestions.length === 0
   const downloadDone = downloadState === "downloaded" || downloadState === "used"
 
+  const imageRef = useRef<HTMLElement>(null)
+
+  // On phones the list sits below the image, so the image has scrolled away
+  // by the time an issue is tapped. Bring it back so the box is visible.
+  const selectIssue = (id: string) => {
+    const turningOn = highlightedId !== id
+    setHighlightedId(turningOn ? id : null)
+    if (!turningOn || window.matchMedia("(min-width: 1024px)").matches) return
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    imageRef.current?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" })
+  }
+
   const handleCardClick = (type: GuestCheckType) => {
     if (saved || running || outOfChecks) return
     if (runByType.has(type)) {
@@ -103,8 +115,9 @@ export function GuestQcCheckStep({
   return (
     <div className="flex flex-1 flex-col lg:grid lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_380px]">
       <section
+        ref={imageRef}
         aria-label={`Your image: ${fileName}`}
-        className="relative h-[52svh] min-h-[320px] border-b border-zinc-200 lg:h-auto lg:min-h-0 lg:border-b-0 lg:border-r"
+        className="relative h-[42svh] min-h-[260px] scroll-mt-2 border-b border-zinc-200 lg:h-auto lg:min-h-0 lg:border-b-0 lg:border-r"
       >
         <CanvasArea
           zoom={zoom}
@@ -237,7 +250,7 @@ export function GuestQcCheckStep({
             suggestions={suggestions}
             checksRun={checksRun}
             highlightedId={highlightedId}
-            onSelect={(id) => setHighlightedId((current) => (current === id ? null : id))}
+            onSelect={selectIssue}
           />
 
           <p className="sr-only" aria-live="polite">
@@ -245,8 +258,9 @@ export function GuestQcCheckStep({
           </p>
         </div>
 
-        <div className="sticky bottom-0 border-t border-zinc-200 bg-white px-5 py-4">
-          {clean ? (
+        {/* Extra bottom space on iPhones so the button clears the home bar. */}
+        <div className="sticky bottom-0 border-t border-zinc-200 bg-white px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+          {clean && !running ? (
             <>
               <p className="flex items-center justify-center gap-2 text-base font-semibold text-zinc-950">
                 <span
@@ -274,12 +288,20 @@ export function GuestQcCheckStep({
                 <Link href={nextStep.href}>{nextStep.label}</Link>
               </Button>
             </>
+          ) : running ? (
+            // No download while a check runs: the marked-up image isn't final yet.
+            <p className="flex items-center justify-center gap-2 py-3 text-sm font-medium text-zinc-700">
+              <Loader2 className="h-4 w-4 animate-spin text-[#283ae5] motion-reduce:animate-none" aria-hidden />
+              Checking your image. You can download when it’s done.
+            </p>
+          ) : !hasRun ? (
+            <p className="py-3 text-center text-sm text-zinc-600">Run a check to see the issues.</p>
           ) : (
             <>
               <Button
                 type="button"
                 onClick={onDownload}
-                disabled={!hasRun || Boolean(running) || downloadState === "downloading"}
+                disabled={downloadState === "downloading"}
                 aria-describedby="download-hint"
                 className="h-12 w-full rounded-xl bg-[#283ae5] text-base font-semibold text-white hover:bg-[#1f2ec0]"
               >
@@ -291,9 +313,7 @@ export function GuestQcCheckStep({
                 {downloadState === "downloading" ? "Preparing download" : "Download marked-up image"}
               </Button>
               <p id="download-hint" className="mt-2 text-center text-xs text-zinc-500">
-                {!hasRun
-                  ? "Run a check first."
-                  : runsRemaining > 0 && !saved
+                {runsRemaining > 0 && !saved
                     ? "Want your other free check? Run it before you download."
                     : signedIn
                       ? "One free download for this image."
